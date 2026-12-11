@@ -64,34 +64,17 @@ In Felix's [CBOR prototype](https://github.com/adem-wg/adem-proto/tree/cbor),
 check the downloaded bundle directly. Substitute the domain used at issuance.
 
 ```sh
-go run ./cmd/emblemcheck -dns-name interop.example.org -tokens /path/to/interop.example.org.cbor
+go run ./cmd/emblemcheck -dns-name adem-interop.emblem.red -tokens /path/to/adem-interop.emblem.red.cbor
 ```
 
-For DNS interop, load both exported `TYPE65297` records into the asset's
-zone on an IHLE-capable authoritative server, such as the prototype's
-`nameserver`. Query the server with the prototype's `probe` command and pass
-its output to `emblemcheck`.
-
-```sh
-go run ./cmd/probe -server 127.0.0.1:8053 interop.example.org |
-  go run ./cmd/emblemcheck -dns-name interop.example.org
-```
-
-[ADEM DNS -02](https://datatracker.ietf.org/doc/html/draft-linker-diem-adem-dns-02)
-calls for including the IHLE RRset in the Additional section of ordinary
-queries. To check Felix's deployed endpoint directly, run:
-
-```sh
-dig @ns.felixlinker.de emblem.felixlinker.de A +noall +answer +additional
-```
-
-The website looks up records through recursive DNS-over-HTTPS. If the resolver
-omits the Additional records, use **Query TYPE65297** to request them
-explicitly. This reveals an interest in IHLE to the resolver and authoritative
-server.
+For live DNS discovery, query the existing `emblem.felixlinker.de` deployment
+from the inspector. The website uses Cloudflare 1.1.1.1 over HTTPS. In this
+test the resolver omitted IHLE records from the ordinary `A` response and
+returned the complete RRset to **Query TYPE65297**. The direct query reveals
+an interest in IHLE to the resolver.
 
 The demo's issuance API also accepts
-`{"format":"adem","fqdn":"interop.example.org","purpose":16}` in a POST to
+`{"format":"adem","fqdn":"adem-interop.emblem.red","purpose":16}` in a POST to
 `/api/issue`. The response contains the base64url CBOR bundle and the zone
 records as text. The API accepts a purpose bitmap from 1 to 31.
 

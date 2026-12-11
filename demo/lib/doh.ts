@@ -144,6 +144,6 @@ export async function resolveWire(name: string, qtype: number, resolver = DEFAUL
 }
 
 export async function resolveIhle(name: string, explicit: boolean) {
-  const response = await fetchWire(name, explicit ? QTYPE.IHLE : QTYPE.A, "https://dns.google/dns-query", true);
+  const response = await fetchWire(name, explicit ? QTYPE.IHLE : QTYPE.A, DEFAULT_RESOLVER, true);
   return readWireRecords(response, QTYPE.IHLE, name);
 }

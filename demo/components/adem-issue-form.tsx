@@ -88,8 +88,7 @@ export function AdemIssueForm() {
           <label htmlFor="issued-ihle" className="text-sm font-medium">IHLE zone records</label>
           <Textarea id="issued-ihle" value={issued.zone} readOnly rows={4} className="font-mono text-xs" />
           <p className="text-sm text-muted-foreground">
-            Load both records into an IHLE-capable authoritative DNS server, or pass the CBOR bundle directly
-            to Felix&apos;s <code>emblemcheck</code> command.
+            Pass the CBOR bundle directly to Felix&apos;s <code>emblemcheck</code> command to test the signature and domain binding.
           </p>
         </div>
       )}
