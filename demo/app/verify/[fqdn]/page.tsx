@@ -35,11 +35,14 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 function StatusHero({ result }: { result: ScanResult }) {
-  const state = !result.found ? "none" : result.checks?.sigOk && result.checks?.hashOk ? "valid" : "invalid";
+  const checks = result.checks;
+  const state = !result.found ? "none" : !checks?.sigOk || checks.assetOk === false ? "invalid" :
+    checks.assetOk && checks.hashOk ? "valid" : "partial";
   const cfg = {
-    valid: { label: "PROTECTED", cls: "border-emerald-600/40 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400", mark: "✓" },
+    valid: { label: "DEMO EMBLEM VERIFIED", cls: "border-emerald-600/40 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400", mark: "✓" },
+    partial: { label: "SIGNATURE VERIFIED", cls: "border-border bg-muted text-muted-foreground", mark: "—" },
     invalid: { label: "EMBLEM INVALID", cls: "border-red-600/40 bg-red-600/10 text-red-700 dark:text-red-400", mark: "✕" },
-    none: { label: "NOT PROTECTED", cls: "border-border bg-muted text-muted-foreground", mark: "—" },
+    none: { label: "NO EMBLEM DISCOVERED", cls: "border-border bg-muted text-muted-foreground", mark: "—" },
   }[state];
   return (
     <div className={`rounded-lg border px-5 py-4 ${cfg.cls}`}>
@@ -65,8 +68,8 @@ function PrivacyNote({ name }: { name: string }) {
       </div>
       <p className="mt-2 leading-relaxed text-muted-foreground">
         Carried in the asset&apos;s own <code>HTTPS</code> record (key65280), the record a browser already
-        fetches at connection setup. Verifying issues the same query an ordinary client does, so the zone
-        operator cannot tell a protection check from a normal visit.
+        can fetch at connection setup. The query carries no emblem-specific name or type. The
+        resolver can observe the query and any later resource fetch may be visible to its host.
       </p>
     </div>
   );
@@ -137,6 +140,11 @@ export default async function VerifyFqdnPage({ params }: { params: Promise<{ fqd
                     COSE_Sign1 signature valid
                     {result.verifiedWithKid && <span className="text-muted-foreground"> (kid: {result.verifiedWithKid})</span>}
                   </Check>
+                  {result.checks?.assetOk === undefined ? (
+                    <li className="text-sm text-muted-foreground">No signed FQDN. Older demo emblems used the resource URL as the subject.</li>
+                  ) : (
+                    <Check ok={result.checks.assetOk}>Signed subject matches the queried domain</Check>
+                  )}
                   <Check ok={hashOk}>
                     Resource hash matches the signed payload
                     {res?.fetched && res.bytes != null && (
@@ -164,7 +172,7 @@ export default async function VerifyFqdnPage({ params }: { params: Promise<{ fqd
                   <Row label="Hash alg">{result.hashAlgName}</Row>
                   <Row label="Preimage type">{result.preimageContentType}</Row>
                   <Row label="Location">
-                    <a href={result.location} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
+                    <a href={result.location?.startsWith("https://") ? result.location : undefined} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
                       {result.location}
                     </a>
                   </Row>

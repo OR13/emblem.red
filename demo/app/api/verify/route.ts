@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getIssuerKey } from "@/lib/issuer";
 import { verifyEmblem, fromB64url } from "@/lib/emblem";
 import { emblemFromSvcbPresentation } from "@/lib/svcb";
-import { scanAndVerify } from "@/lib/verify-service";
+import { checkAssetBinding, normalizeFqdn, scanAndVerify } from "@/lib/verify-service";
+import { canonicalFqdn } from "@/lib/doh";
 import { readJson } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -15,11 +16,12 @@ export async function POST(req: Request) {
     record?: string;
   }>(req);
   const { fqdn, source = "dns" } = body;
+  const asset = typeof fqdn === "string" ? canonicalFqdn(normalizeFqdn(fqdn)) : "";
 
   // From DNS: full discover + verify + resource re-hash.
   if (source === "dns") {
-    if (!fqdn) return NextResponse.json({ error: "provide an FQDN" }, { status: 400 });
-    return NextResponse.json(await scanAndVerify(fqdn));
+    if (!asset) return NextResponse.json({ error: "provide a valid FQDN" }, { status: 400 });
+    return NextResponse.json(await scanAndVerify(asset));
   }
 
   // Pasted emblem or record: signature + header parse only.
@@ -34,5 +36,6 @@ export async function POST(req: Request) {
 
   const key = await getIssuerKey();
   const v = await verifyEmblem(bytes, key.publicJwk);
-  return NextResponse.json(v);
+  const assetOk = asset ? checkAssetBinding(v.sub, asset) : undefined;
+  return NextResponse.json({ ...v, assetOk });
 }

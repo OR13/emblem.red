@@ -1,21 +1,33 @@
 import { NextResponse } from "next/server";
 import { getIssuerKey, getHolderKey } from "@/lib/issuer";
-import { issueHashEmblem, fromB64url } from "@/lib/emblem";
+import { issueHashEmblem, fromB64url, verifyEmblem } from "@/lib/emblem";
 import { emblemToHttpsRecord } from "@/lib/svcb";
 import { cloudflareConfigured, publishEmblem } from "@/lib/cloudflare";
 import { RESOURCE_CONTENT_TYPE, RESOURCE_LOCATION, resourceFetchUrl } from "@/lib/resource";
+import { canonicalFqdn } from "@/lib/doh";
+import { checkAssetBinding } from "@/lib/verify-service";
 import { readJson } from "@/lib/http";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
-  const { fqdn, emblem } = await readJson<{ fqdn?: string; emblem?: string }>(req);
-  if (!fqdn) return NextResponse.json({ error: "provide an FQDN" }, { status: 400 });
+  const { fqdn: input, emblem } = await readJson<{ fqdn?: string; emblem?: string }>(req);
+  const fqdn = typeof input === "string" ? canonicalFqdn(input) : "";
+  if (!fqdn) return NextResponse.json({ error: "provide a valid FQDN" }, { status: 400 });
 
   // Use the supplied emblem, or freshly issue a hash envelope over the resource.
   let bytes: Uint8Array;
   if (emblem) {
-    bytes = fromB64url(emblem.trim());
+    try {
+      bytes = fromB64url(emblem.trim());
+      const issuer = await getIssuerKey();
+      const { sub } = await verifyEmblem(bytes, issuer.publicJwk);
+      if (checkAssetBinding(sub, fqdn) === false) {
+        return NextResponse.json({ error: "The signed subject identifies a different domain" }, { status: 400 });
+      }
+    } catch {
+      return NextResponse.json({ error: "Could not read the supplied emblem" }, { status: 400 });
+    }
   } else {
     const issuer = await getIssuerKey();
     const holder = getHolderKey();
@@ -23,7 +35,7 @@ export async function POST(req: Request) {
     if (!r.ok) return NextResponse.json({ error: `could not fetch resource to hash: HTTP ${r.status}` }, { status: 502 });
     const resource = new Uint8Array(await r.arrayBuffer());
     bytes = await issueHashEmblem(
-      { resource, contentType: RESOURCE_CONTENT_TYPE, location: RESOURCE_LOCATION, sub: RESOURCE_LOCATION, holderPublicJwk: holder.publicJwk, holderKid: holder.kid },
+      { resource, contentType: RESOURCE_CONTENT_TYPE, location: RESOURCE_LOCATION, sub: fqdn, holderPublicJwk: holder.publicJwk, holderKid: holder.kid },
       issuer
     );
   }

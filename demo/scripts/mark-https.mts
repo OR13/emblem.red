@@ -4,9 +4,11 @@
 import { readFileSync } from "node:fs";
 import { issueHashEmblem, verifyEmblem, type IssuerKey } from "../lib/emblem.ts";
 import { emblemToHttpsRecord } from "../lib/svcb.ts";
+import { canonicalFqdn } from "../lib/doh.ts";
 import { RESOURCE_CONTENT_TYPE, RESOURCE_LOCATION } from "../lib/resource.ts";
 
-const FQDN = process.argv[2] ?? "emblem.red";
+const FQDN = canonicalFqdn(process.argv[2] ?? "emblem.red");
+if (!FQDN) throw new Error("Provide a valid FQDN");
 const API = "https://api.cloudflare.com/client/v4";
 const zone = process.env.CLOUDFLARE_ZONE_ID!;
 const token = process.env.CLOUDFLARE_API_TOKEN!;
@@ -28,7 +30,7 @@ const holderPublicJwk = { kty: "EC", crv: "P-256", x: "XLGv7xfBaFtPu9kq5Dv9EWDOR
 // Hash the committed resource bytes (identical to what the site serves).
 const resource = new Uint8Array(readFileSync(new URL("../public/landmarks/stephansdom.json", import.meta.url)));
 const emblem = await issueHashEmblem(
-  { resource, contentType: RESOURCE_CONTENT_TYPE, location: RESOURCE_LOCATION, sub: RESOURCE_LOCATION, holderPublicJwk, holderKid: "holder-demo-1" },
+  { resource, contentType: RESOURCE_CONTENT_TYPE, location: RESOURCE_LOCATION, sub: FQDN, holderPublicJwk, holderKid: "holder-demo-1" },
   issuer
 );
 const v = await verifyEmblem(emblem, issuer.publicJwk);
