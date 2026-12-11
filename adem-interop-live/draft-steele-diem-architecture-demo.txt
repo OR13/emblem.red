@@ -4,8 +4,8 @@
 
 Digital Emblems                                                O. Steele
 Internet-Draft                                              Tradeverifyd
-Intended status: Informational                              28 July 2026
-Expires: 29 January 2027
+Intended status: Informational                          11 December 2026
+Expires: 14 June 2027
 
 
    An Architecture for DNS-Delivered Digital Emblems (Demonstration)
@@ -61,7 +61,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 29 January 2027.
+   This Internet-Draft will expire on 14 June 2027.
 
 Copyright Notice
 
@@ -694,9 +694,9 @@ Table of Contents
               Fainchtein, R. A., Linker, F., Rosenberg, A., Deccio, C.,
               and A. Mankin, "Digital Emblems - Use Cases and
               Requirements", Work in Progress, Internet-Draft, draft-
-              ietf-diem-requirements-03, 6 July 2026,
+              ietf-diem-requirements-05, 1 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-diem-
-              requirements-03>.
+              requirements-05>.
 
 Acknowledgments
 
