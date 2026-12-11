@@ -50,13 +50,13 @@ export default async function InteropPage({
           <label htmlFor="asset-name" className="text-sm font-medium">Asset domain</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input id="asset-name" name="name" defaultValue={input || EXAMPLE} required maxLength={254} className="font-mono" />
-            <Button type="submit">Query A record</Button>
-            <Button type="submit" name="query" value="ihle" variant="outline">Query TYPE65297</Button>
+            <Button type="submit" name="query" value="ihle">Query TYPE65297</Button>
+            <Button type="submit" variant="outline">Query A record</Button>
           </div>
         </form>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Both queries go through Google Public DNS over HTTPS. Recursive resolvers can omit
-          IHLE records from ordinary A responses. A TYPE65297 query explicitly reveals interest in the emblem.
+          Both queries use Cloudflare 1.1.1.1 over HTTPS. The resolver can omit IHLE records from ordinary
+          A responses. A TYPE65297 query requests the emblem records directly.
         </p>
 
         {name !== undefined && !fqdn && <p className="mt-6 text-sm" role="alert">Enter a valid fully qualified domain name.</p>}
