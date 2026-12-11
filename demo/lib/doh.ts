@@ -10,9 +10,15 @@
 
 const SVCB_TYPE = 64;
 const HTTPS_TYPE = 65;
-export const QTYPE = { SVCB: SVCB_TYPE, HTTPS: HTTPS_TYPE } as const;
+export const QTYPE = { A: 1, SVCB: SVCB_TYPE, HTTPS: HTTPS_TYPE, IHLE: 65297 } as const;
 
 const DEFAULT_RESOLVER = "https://cloudflare-dns.com/dns-query";
+
+export function canonicalFqdn(input: string): string {
+  const name = input.trim().toLowerCase().replace(/\.$/, "");
+  const label = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
+  return name.length <= 253 && new RegExp(`^${label}(?:\\.${label})+$`).test(name) ? name : "";
+}
 
 function encodeName(name: string): number[] {
   const out: number[] = [];
@@ -50,32 +56,59 @@ function encodeQuery(name: string, qtype: number): Uint8Array {
   return out;
 }
 
-/** Skip a (possibly compressed) domain name; return the offset just past it. */
-function skipName(b: Uint8Array, off: number): number {
-  while (off < b.length) {
-    const len = b[off];
-    if (len === 0) return off + 1;
-    if ((len & 0xc0) === 0xc0) return off + 2; // compression pointer
-    off += len + 1;
+function readName(bytes: Uint8Array, start: number): { name: string; end: number } {
+  const labels: string[] = [];
+  let offset = start;
+  let end: number | undefined;
+  let pointerLimit = bytes.length;
+  while (offset < bytes.length) {
+    const length = bytes[offset++];
+    if (length === 0) return { name: labels.join(".").toLowerCase(), end: end ?? offset };
+    if ((length & 0xc0) === 0xc0) {
+      const pointer = ((length & 0x3f) << 8) | bytes[offset];
+      if (offset >= bytes.length || pointer >= Math.min(pointerLimit, offset - 1)) break;
+      end ??= offset + 1;
+      pointerLimit = pointer;
+      offset = pointer;
+    } else {
+      if (length > 63 || offset + length > bytes.length) break;
+      // A literal dot inside a wire label must never compare equal to a label separator.
+      const label = bytes.subarray(offset, offset + length);
+      labels.push(Array.from(label, (byte) =>
+        byte === 46 || byte === 92 ? `\\${byte}` : String.fromCharCode(byte)
+      ).join(""));
+      offset += length;
+    }
   }
-  return off;
+  throw new Error("Invalid DNS name");
 }
 
-/** Parse the response and return the RDATA of the first answer of `qtype`. */
-function firstRdataOfType(b: Uint8Array, qtype: number): Uint8Array | null {
-  const qd = (b[4] << 8) | b[5];
-  const an = (b[6] << 8) | b[7];
-  let off = 12;
-  for (let i = 0; i < qd; i++) off = skipName(b, off) + 4; // name + QTYPE + QCLASS
-  for (let i = 0; i < an; i++) {
-    off = skipName(b, off);
-    const type = (b[off] << 8) | b[off + 1];
-    const rdlen = (b[off + 8] << 8) | b[off + 9];
-    const rdStart = off + 10;
-    if (type === qtype) return b.subarray(rdStart, rdStart + rdlen);
-    off = rdStart + rdlen;
+export function readWireRecords(bytes: Uint8Array, type: number, owner?: string) {
+  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 12 || !(bytes[2] & 0x80)) throw new Error("Invalid DNS response");
+  if (bytes[2] & 2) throw new Error("Truncated DNS response");
+  const rcode = bytes[3] & 15;
+  const questionCount = header.getUint16(4);
+  let offset = 12;
+  for (let i = 0; i < questionCount; i++) offset = readName(bytes, offset).end + 4;
+  if (offset > bytes.length) throw new Error("Incomplete DNS question");
+  const answerCount = header.getUint16(6);
+  const additionalStart = answerCount + header.getUint16(8);
+  const recordCount = additionalStart + header.getUint16(10);
+  const records: Uint8Array[] = [];
+  for (let i = 0; i < recordCount; i++) {
+    const { name, end } = readName(bytes, offset);
+    if (end + 10 > bytes.length) throw new Error("Incomplete DNS record");
+    const recordType = header.getUint16(end);
+    const recordClass = header.getUint16(end + 2);
+    const start = end + 10;
+    offset = start + header.getUint16(end + 8);
+    if (offset > bytes.length) throw new Error("Incomplete DNS RDATA");
+    // For an owner-specific lookup, also check the Additional section for its RRset.
+    const matches = owner === undefined ? i < answerCount : name === owner && (i < answerCount || i >= additionalStart);
+    if (recordType === type && recordClass === 1 && matches) records.push(bytes.subarray(start, offset));
   }
-  return null;
+  return { records, rcode };
 }
 
 export interface DohWireResult {
@@ -84,24 +117,33 @@ export interface DohWireResult {
   error?: string;
 }
 
-/** Resolve one record type over DoH wireformat; returns the first matching RDATA. */
-export async function resolveWire(
-  name: string,
-  qtype: number,
-  resolver = DEFAULT_RESOLVER
-): Promise<DohWireResult> {
+async function fetchWire(name: string, qtype: number, resolver: string, useGet = false) {
   const query = encodeQuery(name, qtype);
-  const res = await fetch(resolver, {
-    method: "POST",
-    headers: { "content-type": "application/dns-message", accept: "application/dns-message" },
-    // Uint8Array is a valid fetch body at runtime; the DOM lib type is
-    // over-strict about SharedArrayBuffer-backed views.
-    body: query as unknown as BodyInit,
+  const url = useGet ? `${resolver}?dns=${Buffer.from(query).toString("base64url")}` : resolver;
+  const res = await fetch(url, {
+    method: useGet ? "GET" : "POST",
+    headers: useGet ? { accept: "application/dns-message" } : {
+      "content-type": "application/dns-message", accept: "application/dns-message",
+    },
+    body: useGet ? undefined : query as unknown as BodyInit,
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) return { rcode: -1, error: `DoH HTTP ${res.status}` };
-  const buf = new Uint8Array(await res.arrayBuffer());
-  const rcode = buf[3] & 0x0f;
-  const rdata = firstRdataOfType(buf, qtype) ?? undefined;
-  return { rdata, rcode };
+  if (!res.ok) throw new Error(`DoH HTTP ${res.status}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Resolve one record type over DoH wireformat; returns the first matching answer. */
+export async function resolveWire(name: string, qtype: number, resolver = DEFAULT_RESOLVER): Promise<DohWireResult> {
+  try {
+    const { records, rcode } = readWireRecords(await fetchWire(name, qtype, resolver), qtype);
+    return { rdata: records[0], rcode };
+  } catch (error) {
+    return { rcode: -1, error: (error as Error).message };
+  }
+}
+
+export async function resolveIhle(name: string, explicit: boolean) {
+  const response = await fetchWire(name, explicit ? QTYPE.IHLE : QTYPE.A, "https://dns.google/dns-query", true);
+  return readWireRecords(response, QTYPE.IHLE, name);
 }

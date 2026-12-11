@@ -1,17 +1,13 @@
 <!-- regenerate: off (set to on to let i-d-template regenerate this file) -->
 
-# emblem.red — DNS-Delivered Digital Emblems
+# emblem.red — DNS-Discoverable Digital Emblems
 
-This repository holds two things that are kept in sync:
-
-1. **The Internet-Draft** `draft-steele-diem-architecture-demo` — *"An Architecture
-   for DNS-Delivered Digital Emblems (Demonstration)"*, at the repository root.
-2. **A running demo** (`demo/`) — a small Next.js app that issues, verifies,
-   marks, and unmarks DNS names with a CWT-based digital emblem delivered over
-   DNS SVCB records.
-
-The draft explores the IETF [DIEM](https://datatracker.ietf.org/group/diem/about/)
-architecture and use cases; the demo is its executable companion.
+This repository contains the individual DIEM architecture draft
+`draft-steele-diem-architecture-demo` and its executable companion in
+`demo/`. The draft follows the architecture outline discussed at
+[IETF 127](https://datatracker.ietf.org/meeting/127/session/diem), with a domain
+model, components, use cases, and extensions mapped to
+[DIEM requirements -05](https://datatracker.ietf.org/doc/html/draft-ietf-diem-requirements-05).
 
 ## The Draft
 
@@ -42,17 +38,62 @@ to the `gh-pages` branch on every push to `main`.
 
 ## The Demo (`demo/`)
 
-A single-page app with four operations over an Asset FQDN:
+### HTTPS hash-envelope demonstration
 
-| Operation | What it does |
-|-----------|--------------|
-| **Issue**  | Sign a CWT ([RFC 8392](https://www.rfc-editor.org/rfc/rfc8392)) as a COSE_Sign1 ([RFC 9052](https://www.rfc-editor.org/rfc/rfc9052), ES256) with `sub` = the FQDN. |
-| **Mark**   | Publish the emblem as an SVCB record ([RFC 9460](https://www.rfc-editor.org/rfc/rfc9460)) at `emblem.<fqdn>`, in a private-use SvcParamKey (`key65280`), binary-clean. |
-| **Verify** | Discover the emblem (DNS-over-HTTPS SVCB query, or pasted), check the COSE signature, the validity window, and that `sub` == the queried FQDN. |
-| **Unmark** | Remove the SVCB record. |
+On the home page, issue a COSE hash envelope over the example GeoJSON resource,
+publish its raw bytes in `key65280` in the asset's HTTPS record, verify it, or
+remove the parameter. Newly issued envelopes carry the FQDN as the signed CWT
+subject. The verifier reports the signature, FQDN binding, and resource hash
+checks separately. Earlier envelopes used the resource URI as the subject and
+can still be inspected. DNS publication requires provider credentials.
 
-The emblem's raw COSE/CBOR bytes are carried directly in the SvcParam value; in
-zone-file form binary is escaped byte-by-byte as `\DDD` (RFC 9460 §2.1).
+### ADEM interoperability
+
+Open `/interop` to issue a test emblem or inspect `emblem.felixlinker.de`.
+The inspector checks signatures, validity windows, and signed asset names.
+It accepts the deployed legacy encoding and the typed CWT from
+[ADEM Core -03](https://datatracker.ietf.org/doc/html/draft-linker-diem-adem-core-03).
+
+The issuer generates a typed CWT and a COSE public key for a one-hour test.
+It uses a fresh P-256 key and omits the organizational issuer claim. Felix's
+validator reports `SIGNED` for this exchange. Organizational authorization,
+endorsement-chain validation, and Certificate Transparency checks remain
+outside the demo.
+
+In Felix's [CBOR prototype](https://github.com/adem-wg/adem-proto/tree/cbor),
+check the downloaded bundle directly. Substitute the domain used at issuance.
+
+```sh
+go run ./cmd/emblemcheck -dns-name interop.example.org -tokens /path/to/interop.example.org.cbor
+```
+
+For DNS interop, load both exported `TYPE65297` records into the asset's
+zone on an IHLE-capable authoritative server, such as the prototype's
+`nameserver`. Query the server with the prototype's `probe` command and pass
+its output to `emblemcheck`.
+
+```sh
+go run ./cmd/probe -server 127.0.0.1:8053 interop.example.org |
+  go run ./cmd/emblemcheck -dns-name interop.example.org
+```
+
+[ADEM DNS -02](https://datatracker.ietf.org/doc/html/draft-linker-diem-adem-dns-02)
+calls for including the IHLE RRset in the Additional section of ordinary
+queries. To check Felix's deployed endpoint directly, run:
+
+```sh
+dig @ns.felixlinker.de emblem.felixlinker.de A +noall +answer +additional
+```
+
+The website looks up records through recursive DNS-over-HTTPS. If the resolver
+omits the Additional records, use **Query TYPE65297** to request them
+explicitly. This reveals an interest in IHLE to the resolver and authoritative
+server.
+
+The demo's issuance API also accepts
+`{"format":"adem","fqdn":"interop.example.org","purpose":16}` in a POST to
+`/api/issue`. The response contains the base64url CBOR bundle and the zone
+records as text. The API accepts a purpose bitmap from 1 to 31.
 
 ### Run locally
 

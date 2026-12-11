@@ -2,7 +2,8 @@ import "server-only";
 import { getIssuerKey } from "./issuer";
 import { verifyEmblem, sha256Hex, toB64url, EMBLEM_MEDIA_TYPE, type VerifyResult, type CnfKey } from "./emblem";
 import { discoverEmblem } from "./svcb";
-import { resolveFetchUrl } from "./resource";
+import { RESOURCE_LOCATION, resourceFetchUrl } from "./resource";
+import { canonicalFqdn } from "./doh";
 import { commentedHex, groupedHex, type HexLine } from "./cbor-hex";
 
 export interface Landmark {
@@ -55,7 +56,7 @@ export interface ScanResult {
   cnf?: CnfKey;
 
   // ---- checks ----
-  checks?: { sigOk: boolean; hashOk: boolean };
+  checks?: { sigOk: boolean; hashOk: boolean; assetOk?: boolean };
   /** The referenced resource, re-fetched and re-hashed. */
   resource?: ResourceCheck;
   errors?: string[];
@@ -71,6 +72,12 @@ export function normalizeFqdn(input: string): string {
     .toLowerCase();
 }
 
+/** Unavailable for legacy envelopes whose subject identified the resource URI. */
+export function checkAssetBinding(sub: string | undefined, fqdn: string) {
+  const subject = sub && canonicalFqdn(sub);
+  return subject ? subject === fqdn : undefined;
+}
+
 /**
  * Discover the emblem in the asset's HTTPS record, verify its COSE signature
  * against the demo trust anchor, then re-fetch the referenced resource and
@@ -78,6 +85,9 @@ export function normalizeFqdn(input: string): string {
  */
 export async function scanAndVerify(rawFqdn: string): Promise<ScanResult> {
   const fqdn = normalizeFqdn(rawFqdn);
+  if (!canonicalFqdn(fqdn)) {
+    return { fqdn, ownerName: fqdn, found: false, discoveryError: "Provide a valid FQDN" };
+  }
   const disc = await discoverEmblem(fqdn);
   if (!disc.found || !disc.emblem) {
     return {
@@ -93,11 +103,13 @@ export async function scanAndVerify(rawFqdn: string): Promise<ScanResult> {
   const key = await getIssuerKey();
   const v: VerifyResult = await verifyEmblem(disc.emblem, key.publicJwk);
 
-  // Re-fetch the referenced resource and re-hash it.
+  const assetOk = checkAssetBinding(v.sub, fqdn);
+
+  // The demo key can be public. Only fetch the resource this instance serves.
   let resource: ResourceCheck = { fetched: false };
   let hashOk = false;
-  if (v.location && v.payloadHashHex) {
-    const url = resolveFetchUrl(v.location);
+  if (v.valid && assetOk !== false && v.location === RESOURCE_LOCATION && v.payloadHashHex) {
+    const url = resourceFetchUrl();
     try {
       const res = await fetch(url, { cache: "no-store" });
       if (res.ok) {
@@ -154,7 +166,7 @@ export async function scanAndVerify(rawFqdn: string): Promise<ScanResult> {
     payloadHashHex: v.payloadHashHex,
     sub: v.sub,
     cnf: v.cnf,
-    checks: { sigOk: v.valid, hashOk },
+    checks: { sigOk: v.valid, hashOk, assetOk },
     resource,
     errors: v.errors,
   };

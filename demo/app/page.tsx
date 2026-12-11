@@ -52,7 +52,11 @@ export default function Home() {
   const [fqdn, setFqdn] = useState("emblem.red");
   const [busy, setBusy] = useState<string | null>(null);
 
-  const [issued, setIssued] = useState<unknown>(null);
+  const [issued, setIssued] = useState<{
+    emblem?: { base64url: string; bytes: number };
+    envelope?: { sub?: string };
+    error?: string;
+  } | null>(null);
   const [marked, setMarked] = useState<unknown>(null);
   const [verified, setVerified] = useState<{ valid?: boolean; error?: string } | null>(null);
   const [unmarked, setUnmarked] = useState<unknown>(null);
@@ -75,7 +79,9 @@ export default function Home() {
     }
   };
 
-  const lastEmblemB64 = (issued as { emblem?: { base64url?: string } } | null)?.emblem?.base64url;
+  const lastEmblemB64 = issued?.envelope?.sub === fqdn.trim().toLowerCase().replace(/\.$/, "")
+    ? issued?.emblem?.base64url
+    : undefined;
 
   return (
     <>
@@ -102,9 +108,9 @@ export default function Home() {
                 Digital emblems, delivered over DNS.
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
-                A digital emblem is a signed marker, discoverable in DNS, that binds a protected status
-                to a resource. emblem.red signs a COSE hash envelope over the resource, carries it in the
-                asset&apos;s HTTPS record, and verifies it from anywhere.
+                A digital emblem marks an asset so a validator can act on it under a defined framework.
+                This site demonstrates DNS discovery with a COSE hash envelope and exchanges test emblems
+                with Felix Linker&apos;s ADEM prototype.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/verify" className={cn(buttonVariants({ size: "lg" }))}>
@@ -135,10 +141,25 @@ export default function Home() {
           </div>
         </section>
 
-        {/* How an emblem travels */}
+        <section className="border-b border-border bg-muted/30">
+          <div className="mx-auto w-full max-w-5xl px-5 py-8">
+            <h2 className="font-heading text-xl font-bold">DIEM at IETF 127</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              The chairs proposed a common architecture outline covering actors, components, use cases,
+              and extensions. The architecture discussion used revision 05 of the working group requirements.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary underline underline-offset-4">
+              <Link href="/interop">Try ADEM interoperability</Link>
+              <a href="https://datatracker.ietf.org/meeting/127/session/diem">IETF 127 session materials</a>
+              <a href="https://datatracker.ietf.org/doc/html/draft-ietf-diem-requirements-05">Use cases and requirements</a>
+            </div>
+          </div>
+        </section>
+
+        {/* How the hash-envelope demo works */}
         <section className="mx-auto w-full max-w-5xl px-5 py-16">
           <div className="flex items-end justify-between gap-4">
-            <h2 className="font-heading text-2xl font-extrabold tracking-tight">How an emblem travels</h2>
+            <h2 className="font-heading text-2xl font-extrabold tracking-tight">How the hash-envelope demo works</h2>
             <span className="hidden font-mono text-xs text-muted-foreground sm:block">issue → mark → discover → verify</span>
           </div>
           <ol className="mt-8 grid gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
@@ -169,7 +190,7 @@ export default function Home() {
                   The resource is <span className="font-mono text-foreground">application/json</span> — GeoJSON that
                   marks the landmark protected. The emblem is a COSE <span className="text-foreground">hash envelope</span>{" "}
                   over those exact bytes, so it stays valid only while the resource is unchanged. CWT claims ride in the
-                  protected header (RFC 9597), kept minimal: a <code>sub</code> and a <code>cnf</code> key (RFC 8747) the
+                  protected header (RFC 9597), kept minimal: a <code>sub</code> for the asset FQDN and a <code>cnf</code> key (RFC 8747) the
                   holder can later prove possession of.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
@@ -330,8 +351,12 @@ export default function Home() {
                           const r = await post("/api/verify", payload);
                           setVerified(r);
                           if (r.error) toast.error(r.error);
-                          else if (r.valid) toast.success("Emblem valid");
-                          else toast.error("Emblem invalid");
+                          else if (verifySource === "dns") {
+                            if (!r.found) toast.message("No emblem discovered");
+                            else toast.message("DNS scan complete. See individual checks.");
+                          } else if (!r.valid) toast.error("Signature check failed");
+                          else if (r.assetOk === false) toast.error("Signature verified for a different domain");
+                          else toast.success("Signature verified");
                         })
                       }
                     >
@@ -348,7 +373,7 @@ export default function Home() {
                     <div className="mt-3">
                       {"valid" in verified && (
                         <Badge variant={verified.valid ? "default" : "destructive"}>
-                          {verified.valid ? "VALID" : "INVALID"}
+                          {verified.valid ? "SIGNATURE VERIFIED" : "SIGNATURE CHECK FAILED"}
                         </Badge>
                       )}
                       <Json data={verified} />

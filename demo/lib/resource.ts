@@ -24,14 +24,3 @@ export async function fetchResourceBytes(): Promise<Uint8Array> {
   if (!res.ok) throw new Error(`resource fetch failed: HTTP ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
 }
-
-/** Resolve where to fetch a signed location, honoring EMBLEM_RESOURCE_BASE in dev. */
-export function resolveFetchUrl(location: string): string {
-  const base = typeof process !== "undefined" ? process.env.EMBLEM_RESOURCE_BASE : undefined;
-  if (!base) return location;
-  try {
-    return base.replace(/\/$/, "") + new URL(location).pathname;
-  } catch {
-    return location;
-  }
-}

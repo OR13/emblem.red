@@ -26,8 +26,7 @@ export default function VerifyLanding() {
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
             Enter a domain. We fetch its <code>HTTPS</code> record over DNS-over-HTTPS, the same query a
-            browser makes at connection setup, then check the emblem&apos;s COSE signature, subject
-            binding, and validity window.
+            browser makes at connection setup, then check the demo issuer&apos;s COSE signature, signed domain when present, and demo resource digest.
           </p>
         </header>
 
@@ -42,6 +41,9 @@ export default function VerifyLanding() {
           ))}
         </div>
 
+        <p className="mt-4 text-sm text-muted-foreground">
+          Looking for IHLE records? <Link href="/interop" className="text-primary underline underline-offset-4">Try the ADEM inspector</Link>.
+        </p>
         <Separator className="my-8" />
         <p className="text-xs text-muted-foreground">
           A permalink like <span className="font-mono">emblem.red/verify/example.com</span> re-runs the
