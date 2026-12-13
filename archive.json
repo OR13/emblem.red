@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-10T12:55:29.548633+00:00",
+  "timestamp": "2026-12-13T11:37:20.531084+00:00",
   "repo": "OR13/emblem.red",
   "labels": [
     {
@@ -299,6 +299,78 @@
           "body": "[vc]: #HZoFc7inAmZkAvZrOnNyqxq5z+6cXWcmEWxRWM2fOmw=:eyJpc01vbm9yZXBvIjp0cnVlLCJ0eXBlIjoiZ2l0aHViIiwicHJvamVjdHMiOlt7Im5hbWUiOiJlbWJsZW0tcmVkIiwicHJvamVjdElkIjoicHJqX0xoZjE1RUd0WGFGMVhkdGR3NnFuSVptT1pzVFEiLCJ2MCI6ZmFsc2UsImluc3BlY3RvclVybCI6Imh0dHBzOi8vdmVyY2VsLmNvbS9vcjEzL2VtYmxlbS1yZWQvNkNwYzFDdThyTUd2dW84QXB0Qlk1RTVuckgxMSIsInByZXZpZXdVcmwiOiJlbWJsZW0tcmVkLWdpdC1uby12ZXJjZWwtcHJldmlldy1mb3ItZ2gtcGFnZXMtb3IxMy52ZXJjZWwuYXBwIiwibmV4dENvbW1pdFN0YXR1cyI6IkRFUExPWUVEIiwibGl2ZUZlZWRiYWNrIjp7InJlc29sdmVkIjowLCJ1bnJlc29sdmVkIjowLCJ0b3RhbCI6MCwibGluayI6ImVtYmxlbS1yZWQtZ2l0LW5vLXZlcmNlbC1wcmV2aWV3LWZvci1naC1wYWdlcy1vcjEzLnZlcmNlbC5hcHAifSwicm9vdERpcmVjdG9yeSI6ImRlbW8ifV0sInJlcXVlc3RSZXZpZXdVcmwiOiJodHRwczovL3ZlcmNlbC5jb20vdmVyY2VsLWFnZW50L3JlcXVlc3QtcmV2aWV3P293bmVyPU9SMTMmcmVwbz1lbWJsZW0ucmVkJnByPTcifQ==\nThe latest updates on your projects. Learn more about [Vercel for GitHub](https://vercel.link/github-learn-more).\n\n| Project | Deployment | Actions | Updated (UTC) |\n| :--- | :----- | :------ | :------ |\n| [emblem-red](https://vercel.com/or13/emblem-red) | ![Ready](https://vercel.com/static/status/ready.svg) [Ready](https://vercel.com/or13/emblem-red/6Cpc1Cu8rMGvuo8AptBY5E5nrH11) | [Preview](https://emblem-red-git-no-vercel-preview-for-gh-pages-or13.vercel.app), [Comment](https://vercel.live/open-feedback/emblem-red-git-no-vercel-preview-for-gh-pages-or13.vercel.app?via=pr-comment-feedback-link) | Jul 28, 2026 1:03pm |\n\n<a href=\"https://vercel.com/vercel-agent/request-review?owner=OR13&repo=emblem.red&pr=7\" rel=\"noreferrer\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://agents-vade-review.vercel.sh/request-review-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://agents-vade-review.vercel.sh/request-review-light.svg\"><img src=\"https://agents-vade-review.vercel.sh/request-review-light.svg\" alt=\"Request Review\"></picture></a>\n\n",
           "createdAt": "2026-07-28T13:03:04Z",
           "updatedAt": "2026-07-28T13:03:16Z"
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "number": 8,
+      "id": "PR_kwDOMcQi-88AAAABWKNJYw",
+      "title": "Add bidirectional ADEM interoperability to emblem.red",
+      "url": "https://github.com/OR13/emblem.red/pull/8",
+      "state": "MERGED",
+      "author": "OR13",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Adds an ADEM issuer and inspector to emblem.red. The issuer exports a CBOR bundle and IHLE zone records for the test domain. The existing HTTPS hash-envelope demo also signs the asset FQDN in newly issued emblems.\n\nValidated with Felix Linker's CBOR prototype in both directions. His validator accepted the new bundle and DNS records at its SIGNED level and rejected the same emblem for a different domain. All 12 local tests, lint, and the production build passed.\n",
+      "createdAt": "2026-12-11T19:58:03Z",
+      "updatedAt": "2026-12-11T20:01:28Z",
+      "baseRepository": "OR13/emblem.red",
+      "baseRefName": "main",
+      "baseRefOid": "7ceea3eb2a0d6d620b9537b58ea24fb2d6a9b995",
+      "headRepository": "OR13/emblem.red",
+      "headRefName": "adem-interop-live",
+      "headRefOid": "99c3030b844ad47059f959e1636c2357347d90d0",
+      "closedAt": "2026-12-11T20:01:27Z",
+      "mergedAt": "2026-12-11T20:01:27Z",
+      "mergedBy": "OR13",
+      "mergeCommit": {
+        "oid": "8776dffa9f20d2704f6b128f1101e2d0ded648f1"
+      },
+      "comments": [
+        {
+          "author": "vercel",
+          "authorAssociation": "NONE",
+          "body": "[vc]: #qd3T/wPR7N61oVz5GGfSZgxslu6uRAZQulYzQWF0rTk=:eyJpc01vbm9yZXBvIjp0cnVlLCJ0eXBlIjoiZ2l0aHViIiwicHJvamVjdHMiOlt7Im5hbWUiOiJlbWJsZW0tcmVkIiwicHJvamVjdElkIjoicHJqX0xoZjE1RUd0WGFGMVhkdGR3NnFuSVptT1pzVFEiLCJ2MCI6ZmFsc2UsImxpdmVGZWVkYmFjayI6eyJyZXNvbHZlZCI6MCwidW5yZXNvbHZlZCI6MCwidG90YWwiOjAsImxpbmsiOiJlbWJsZW0tcmVkLWdpdC1hZGVtLWludGVyb3AtbGl2ZS1vcjEzLnZlcmNlbC5hcHAifSwiaW5zcGVjdG9yVXJsIjoiaHR0cHM6Ly92ZXJjZWwuY29tL29yMTMvZW1ibGVtLXJlZC84ZkM0MVlQWGs4WmRNQW9rMVI2U3ExSHh2RnN1IiwicHJldmlld1VybCI6ImVtYmxlbS1yZWQtZ2l0LWFkZW0taW50ZXJvcC1saXZlLW9yMTMudmVyY2VsLmFwcCIsIm5leHRDb21taXRTdGF0dXMiOiJERVBMT1lFRCIsInJvb3REaXJlY3RvcnkiOiJkZW1vIn1dLCJyZXF1ZXN0UmV2aWV3VXJsIjoiaHR0cHM6Ly92ZXJjZWwuY29tL3ZlcmNlbC1hZ2VudC9yZXF1ZXN0LXJldmlldz9vd25lcj1PUjEzJnJlcG89ZW1ibGVtLnJlZCZwcj04In0=\nThe latest updates on your projects. Learn more about [Vercel for GitHub](https://vercel.link/github-learn-more).\n\n| Project | Deployment | Actions | Updated |\n| :--- | :----- | :------ | :------ |\n| <a href=\"https://vercel.com/or13/emblem-red\"><sup><img src=\"https://vercel.com/api/www/avatar?projectId=prj_Lhf15EGtXaF1Xdtdw6qnIZmOZsTQ&teamId=team_EgsxdFsBMMg8xCzBy46mtZmf&s=32\" width=\"16\" height=\"16\" align=\"middle\" alt=\"\" /></sup></a> [emblem-red](https://vercel.com/or13/emblem-red) | ![Ready](https://vercel.com/static/status/ready.svg) [Ready](https://vercel.com/or13/emblem-red/8fC41YPXk8ZdMAok1R6Sq1HxvFsu) | [Preview](https://emblem-red-git-adem-interop-live-or13.vercel.app) | <relative-time datetime=\"2026-12-11T20:00:57.712Z\">Dec 11, 2026 8:00pm UTC</relative-time> |\n\n<a href=\"https://vercel.com/vercel-agent/request-review?owner=OR13&repo=emblem.red&pr=8\" rel=\"noreferrer\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://agents-vade-review.vercel.sh/request-review-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://agents-vade-review.vercel.sh/request-review-light.svg\"><img src=\"https://agents-vade-review.vercel.sh/request-review-light.svg\" alt=\"Request Review\"></picture></a>\n\n",
+          "createdAt": "2026-12-11T19:58:08Z",
+          "updatedAt": "2026-12-11T20:00:57Z"
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "number": 9,
+      "id": "PR_kwDOMcQi-88AAAABWKbg1Q",
+      "title": "Use Cloudflare DoH for ADEM discovery",
+      "url": "https://github.com/OR13/emblem.red/pull/9",
+      "state": "MERGED",
+      "author": "OR13",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Use Cloudflare 1.1.1.1 for live IHLE discovery. Make the explicit query the primary action and document the CBOR bundle for cross-testing without DNS hosting.\n\nTested both query modes against Felix Linker's live domain. The ordinary A lookup returned no IHLE records. The explicit TYPE65297 lookup returned all four and the emblem passed the signature, validity window, and domain-binding checks. Unit tests, lint, and the production build passed locally.\n",
+      "createdAt": "2026-12-11T20:13:37Z",
+      "updatedAt": "2026-12-11T20:15:38Z",
+      "baseRepository": "OR13/emblem.red",
+      "baseRefName": "main",
+      "baseRefOid": "8776dffa9f20d2704f6b128f1101e2d0ded648f1",
+      "headRepository": "OR13/emblem.red",
+      "headRefName": "cloudflare-doh-adem",
+      "headRefOid": "1a07365cf18eaf23ab1d5837ddafdc07910eee25",
+      "closedAt": "2026-12-11T20:15:38Z",
+      "mergedAt": "2026-12-11T20:15:38Z",
+      "mergedBy": "OR13",
+      "mergeCommit": {
+        "oid": "d7e30eb95ec31744acfe12e351611ef7cefe5866"
+      },
+      "comments": [
+        {
+          "author": "vercel",
+          "authorAssociation": "NONE",
+          "body": "[vc]: #IbEebeYc3TRnRgwnPhVQ1HEgxjNCC8eOrQr67t75jBI=:eyJpc01vbm9yZXBvIjp0cnVlLCJ0eXBlIjoiZ2l0aHViIiwicHJvamVjdHMiOlt7Im5hbWUiOiJlbWJsZW0tcmVkIiwicHJvamVjdElkIjoicHJqX0xoZjE1RUd0WGFGMVhkdGR3NnFuSVptT1pzVFEiLCJ2MCI6ZmFsc2UsImluc3BlY3RvclVybCI6Imh0dHBzOi8vdmVyY2VsLmNvbS9vcjEzL2VtYmxlbS1yZWQvODNuVk5KdWJTWDZhQ2dFcDREcExLSDRtdmhlUCIsInByZXZpZXdVcmwiOiJlbWJsZW0tcmVkLWdpdC1jbG91ZGZsYXJlLWRvaC1hZGVtLW9yMTMudmVyY2VsLmFwcCIsIm5leHRDb21taXRTdGF0dXMiOiJERVBMT1lFRCIsImxpdmVGZWVkYmFjayI6eyJyZXNvbHZlZCI6MCwidW5yZXNvbHZlZCI6MCwidG90YWwiOjAsImxpbmsiOiJlbWJsZW0tcmVkLWdpdC1jbG91ZGZsYXJlLWRvaC1hZGVtLW9yMTMudmVyY2VsLmFwcCJ9LCJyb290RGlyZWN0b3J5IjoiZGVtbyJ9XSwicmVxdWVzdFJldmlld1VybCI6Imh0dHBzOi8vdmVyY2VsLmNvbS92ZXJjZWwtYWdlbnQvcmVxdWVzdC1yZXZpZXc/b3duZXI9T1IxMyZyZXBvPWVtYmxlbS5yZWQmcHI9OSJ9\nThe latest updates on your projects. Learn more about [Vercel for GitHub](https://vercel.link/github-learn-more).\n\n| Project | Deployment | Actions | Updated |\n| :--- | :----- | :------ | :------ |\n| <a href=\"https://vercel.com/or13/emblem-red\"><sup><img src=\"https://vercel.com/api/www/avatar?projectId=prj_Lhf15EGtXaF1Xdtdw6qnIZmOZsTQ&teamId=team_EgsxdFsBMMg8xCzBy46mtZmf&s=32\" width=\"16\" height=\"16\" align=\"middle\" alt=\"\" /></sup></a> [emblem-red](https://vercel.com/or13/emblem-red) | ![Ready](https://vercel.com/static/status/ready.svg) [Ready](https://vercel.com/or13/emblem-red/83nVNJubSX6aCgEp4DpLKH4mvheP) | [Preview](https://emblem-red-git-cloudflare-doh-adem-or13.vercel.app) | <relative-time datetime=\"2026-12-11T20:13:56.320Z\">Dec 11, 2026 8:13pm UTC</relative-time> |\n\n<a href=\"https://vercel.com/vercel-agent/request-review?owner=OR13&repo=emblem.red&pr=9\" rel=\"noreferrer\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://agents-vade-review.vercel.sh/request-review-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://agents-vade-review.vercel.sh/request-review-light.svg\"><img src=\"https://agents-vade-review.vercel.sh/request-review-light.svg\" alt=\"Request Review\"></picture></a>\n\n",
+          "createdAt": "2026-12-11T20:13:39Z",
+          "updatedAt": "2026-12-11T20:13:56Z"
         }
       ],
       "reviews": []
